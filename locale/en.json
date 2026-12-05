@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "RAGFlow chat",
+    "description": "Chat over RAGFlow knowledge bases with multi-dataset retrieval, full rerank control, direct Ollama access with a thinking switch, cloud models through the DSH model layer, and exportable chat history.",
+    "detail": "docs/DETAIL.md"
+  }
+}

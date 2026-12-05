@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32" role="img" aria-label="RAGFlow chat">
+  <defs>
+    <linearGradient id="rgc-flow-a" x1="6" y1="26" x2="26" y2="6" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#2F6BFF"/>
+      <stop offset="1" stop-color="#7FB0FF"/>
+    </linearGradient>
+    <linearGradient id="rgc-flow-b" x1="8" y1="24" x2="28" y2="4" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#1F5FD0"/>
+      <stop offset="1" stop-color="#5F97FF"/>
+    </linearGradient>
+  </defs>
+
+  <!-- three slanted, rounded strokes: retrieval flowing into an answer -->
+  <g transform="rotate(-45 16 16)" stroke-linecap="round" fill="none">
+    <path d="M6 16h20" stroke="url(#rgc-flow-a)" stroke-width="4.4"/>
+    <path d="M6 22.6h13" stroke="url(#rgc-flow-b)" stroke-width="4.4"/>
+    <path d="M6 9.4h8.2" stroke="url(#rgc-flow-b)" stroke-width="4.4"/>
+  </g>
+
+  <!-- answer dot: the piece the model adds -->
+  <circle cx="9.4" cy="23.4" r="2.5" fill="#9CC2FF"/>
+</svg>
