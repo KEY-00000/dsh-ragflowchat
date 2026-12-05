@@ -4,11 +4,11 @@
   "description": "DeepSeek Harness 插件的 RAGFlow 知识库问答面板：多库检索、rerank、直连 Ollama（thinking 开关）、云端走 DSH 模型层、历史管理与导出。",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/OWNER/dsh-ragflowchat.git"
+    "url": "git+https://github.com/KEY-00000/dsh-ragflowchat.git"
   },
-  "homepage": "https://github.com/OWNER/dsh-ragflowchat#readme",
+  "homepage": "https://github.com/KEY-00000/dsh-ragflowchat#readme",
   "bugs": {
-    "url": "https://github.com/OWNER/dsh-ragflowchat/issues"
+    "url": "https://github.com/KEY-00000/dsh-ragflowchat/issues"
   },
   "type": "module",
   "main": "index.js",
@@ -69,9 +69,15 @@
   "dependencies": {
     "@deepseek-ai/schemastery": "^3.19.0"
   },
-  "author": "dsh-ragflowchat contributors",
+  "author": "KEY-00000 (https://github.com/KEY-00000)",
   "publishConfig": {
     "registry": "https://registry.npmjs.org",
     "access": "public"
-  }
+  },
+  "contributors": [
+    {
+      "name": "KEY-00000",
+      "url": "https://github.com/KEY-00000"
+    }
+  ]
 }
