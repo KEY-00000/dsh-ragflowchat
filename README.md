@@ -25,23 +25,35 @@
 
 ## 安装
 
-**方式一：本地目录（开发/自用）**
+**方式一：GitHub 仓库地址（推荐分发方式，不需要 npm）**
+
+打开 DSH 的「插件 → 添加插件」，输入：
+
+```text
+https://github.com/KEY-00000/dsh-ragflowchat
+```
+
+安装时 DSH 会克隆仓库并安装运行期依赖；仓库内已包含构建产物 `client.js`，**安装后无需再构建**。
+安装后在侧边栏出现「RAGFlow 问答」。
+
+**方式二：本地目录（开发/自用）**
 
 ```bash
-git clone <仓库地址> && cd dsh-ragflowchat
+git clone https://github.com/KEY-00000/dsh-ragflowchat.git
+cd dsh-ragflowchat
 pnpm install --prod        # 只装运行期依赖（@deepseek-ai/schemastery）
 ```
 
-然后让 DSH 的 agent 调用 `plugin_manager` 的 `install_bundle`（目标为这个目录的绝对路径），
-或在 GUI 的「插件 → 添加插件」里选择该目录。安装后在侧边栏出现「RAGFlow 问答」。
+在「插件 → 添加插件」里选择这个目录，或让 agent 用 `plugin_manager` 的 `install_bundle` 指向它的绝对路径。
+这种方式改源码立即生效（profile 里是软链），适合边改边调。
 
-**方式二：npm 包（发布后）**
+**方式三：npm 包（发布后）**
 
 ```bash
 npm i dsh-ragflowchat --registry=https://registry.npmmirror.com
 ```
 
-再在 DSH 插件页添加包名 `dsh-ragflowchat`。
+再在插件页添加包名 `dsh-ragflowchat`。没发布 npm 不影响前两种方式。
 
 > 修改 `src/client/index.jsx` 后需要 `pnpm run build` 重新生成 `client.js`；仓库里已包含构建产物，
 > 直接安装无需构建。
@@ -166,7 +178,9 @@ pnpm run test:background       # 切走面板后回答继续、切回来可见
 依赖：运行期只有 `@deepseek-ai/schemastery`；开发期 `esbuild`、`react`、`react-dom`、`jsdom`、
 `react-markdown`、`remark-gfm`（后两者只用于打包进 `client.js`）。
 
-## 发布到 npm / 镜像源
+## 发布到 npm / 镜像源（可选）
+
+用 GitHub 地址或本地目录安装就不需要这一步，仅在希望「包名安装 + 国内镜像」时做。
 
 1. 完善 `package.json`（`name`、`version`、`description`、`keywords`、`files`、`license`、`repository`）。
 2. `npm login` 后 `npm publish --access public`（发布到 npmjs）。
