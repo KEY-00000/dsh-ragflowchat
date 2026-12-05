@@ -183,7 +183,7 @@ pnpm run test:background       # 切走面板后回答继续、切回来可见
 
 ## 声明
 
-- 作者：**KEY-00000**（https://github.com/KEY-00000），项目地址：
+- 作者：**KEY-00000**&**deepseek V4.1 falsh**（https://github.com/KEY-00000），项目地址：
   https://github.com/KEY-00000/dsh-ragflowchat 。
 - 图标为本项目原创绘制，配色灵感来自 RAGFlow；本插件与 RAGFlow 官方无隶属关系，
   RAGFlow 是其权利人的商标。
