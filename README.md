@@ -23,40 +23,34 @@
   （中止会保存已生成的部分并标记「已中断」）。
 - **纯手动配置**：所有配置在独立设置页填写，保存即生效（volatile，无重启）；DSH「设置」里也有同一页。
 
-## 安装
+## 安装（GitHub 地址或本地目录）
 
-**方式一：GitHub 仓库地址（推荐分发方式，不需要 npm）**
+插件不依赖 npm 包，直接装仓库即可。仓库里已包含构建产物 `client.js`，**装完不用再构建**。
 
-打开 DSH 的「插件 → 添加插件」，输入：
+**方式一：GitHub 仓库地址（推荐，给别人/换机器用）**
+
+打开 DSH 的「插件 → 添加插件」，输入任一形式：
 
 ```text
 https://github.com/KEY-00000/dsh-ragflowchat
+git+https://github.com/KEY-00000/dsh-ragflowchat.git
 ```
 
-安装时 DSH 会克隆仓库并安装运行期依赖；仓库内已包含构建产物 `client.js`，**安装后无需再构建**。
-安装后在侧边栏出现「RAGFlow 问答」。
+DSH 会克隆仓库并安装运行期依赖（只有 `@deepseek-ai/schemastery`）。装好后侧边栏出现「RAGFlow 问答」。
+
+- 需要能访问 github.com（clone）和任意 npm 源（装依赖）。
+- 国内网络 clone 慢时，可先用镜像加速克隆，再按方式二装本地目录。
 
 **方式二：本地目录（开发/自用）**
 
 ```bash
 git clone https://github.com/KEY-00000/dsh-ragflowchat.git
 cd dsh-ragflowchat
-pnpm install --prod        # 只装运行期依赖（@deepseek-ai/schemastery）
+pnpm install --prod        # 只装运行期依赖
 ```
 
-在「插件 → 添加插件」里选择这个目录，或让 agent 用 `plugin_manager` 的 `install_bundle` 指向它的绝对路径。
-这种方式改源码立即生效（profile 里是软链），适合边改边调。
-
-**方式三：npm 包（发布后）**
-
-```bash
-npm i dsh-ragflowchat --registry=https://registry.npmmirror.com
-```
-
-再在插件页添加包名 `dsh-ragflowchat`。没发布 npm 不影响前两种方式。
-
-> 修改 `src/client/index.jsx` 后需要 `pnpm run build` 重新生成 `client.js`；仓库里已包含构建产物，
-> 直接安装无需构建。
+在「插件 → 添加插件」里选择该目录，或让 agent 用 `plugin_manager` 的 `install_bundle` 指向它的绝对路径。
+这种方式 profile 里是软链，改源码立刻生效（改完前端记得 `pnpm run build`）。
 
 ## 首次配置
 
@@ -177,18 +171,6 @@ pnpm run test:background       # 切走面板后回答继续、切回来可见
 
 依赖：运行期只有 `@deepseek-ai/schemastery`；开发期 `esbuild`、`react`、`react-dom`、`jsdom`、
 `react-markdown`、`remark-gfm`（后两者只用于打包进 `client.js`）。
-
-## 发布到 npm / 镜像源（可选）
-
-用 GitHub 地址或本地目录安装就不需要这一步，仅在希望「包名安装 + 国内镜像」时做。
-
-1. 完善 `package.json`（`name`、`version`、`description`、`keywords`、`files`、`license`、`repository`）。
-2. `npm login` 后 `npm publish --access public`（发布到 npmjs）。
-3. 国内用户安装时会自动走 npmmirror 镜像；若镜像未同步，可访问
-   `https://npmmirror.com/sync/dsh-ragflowchat` 手动触发，或执行 `npx cnpm sync dsh-ragflowchat`。
-4. 校验：`npm view dsh-ragflowchat version --registry=https://registry.npmmirror.com`。
-
-> npmmirror 是 npm 的只读镜像，不能直接向其发布；发布仍走 npmjs，镜像会自动同步。
 
 ## 已知限制
 
