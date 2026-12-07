@@ -14,7 +14,8 @@ OpenAI 兼容服务（llama.cpp 的 llama-server、LM Studio、vLLM、Jan 等）
 1. 用 **知识库** 选择数据集（可多选、搜索、全选、清空），检索只在这些库里进行。
 2. 用 **模型** 选择：本地 Ollama（插件直连 `/api/chat`）、本地 OpenAI 兼容 API（插件直连 `/models` 与
    `/chat/completions`），或云端（走 DSH 模型层，复用已配置的提供方）。
-3. 支持 thinking 的模型会出现 **思考：开/关**，请求会显式带 `think` 参数，回答上标注本次真实取值。
+3. 输入框上方有 **思考：开/关**：Ollama 通道发送 `think` 参数；本地 API 通道发送 `reasoning_effort: "none"`
+   （LM Studio 与 llama.cpp 都认）。回答上标注本次真实取值。
 4. 回车发送，右下角圆形按钮发送/停止；回答按 Markdown 渲染，字号跟随 DSH 设置。
 5. 每条回答显示「提示词 N tok · 检索 · 首字 · tok/s · 总耗时」，可展开「引用资料」与「本次提示词」。
 6. 右上角垃圾桶删除当前对话（需确认）；「新对话」开新一轮，不删除历史。
@@ -28,8 +29,9 @@ OpenAI 兼容服务（llama.cpp 的 llama-server、LM Studio、vLLM、Jan 等）
 
 - **RAGFlow 连接**：服务器地址、API Key（存 DSH 凭据库）、知识库多选、rerank 模型、`top_k`、
   相似度阈值、关键词权重。
-- **Ollama**：地址、已装模型、默认关闭思考。地址留空即关闭该通道。
-- **本地 API**：OpenAI 兼容地址（写到 `/v1`）、可选 API Key 凭据名、可用模型（点一下设为当前模型）。
+- **Ollama**：地址、已装模型、默认开启思考（`think: true`）。地址留空即关闭该通道。
+- **本地 API**：OpenAI 兼容地址（写到 `/v1`）、可选 API Key 凭据名、可用模型（点一下设为当前模型）、
+   默认开启思考（关闭时带 `reasoning_effort: "none"`）。
 - **模型与采样**：当前模型、`temperature`。
 - **提示词**：系统提示词可编辑；用户消息模板只读预览。
 - **历史**：历史文件位置、保留条数。

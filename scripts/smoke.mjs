@@ -43,7 +43,7 @@ const state = {
     ragflowBaseUrl: 'http://127.0.0.1:9380', ragflowApiKeyRef: 'RAGFLOWCHAT_API_KEY',
     datasetIds: ['ds-a'], rerankId: 'r1', topK: 6, similarityThreshold: 0.2, keywordsSimilarityWeight: 0.7,
     ollamaBaseUrl: 'http://127.0.0.1:11434', ollamaThink: false,
-    localBaseUrl: 'http://127.0.0.1:1234/v1', localApiKeyRef: '',
+    localBaseUrl: 'http://127.0.0.1:1234/v1', localApiKeyRef: '', localThink: false,
     modelRoute: 'ollama:qwen3.5:4b',
     temperature: 0.2, systemPrompt: 'sys', historyLimit: 100,
   },
@@ -109,7 +109,10 @@ mod.apply({
   remote: {
     settings: {
       describe: async () => ({ ok: true, value: { namespaces: [{ ns: 'ragflowchat', revision: 1, value: state.config }] } }),
-      mutate: async () => ({ ok: true, value: {} }),
+      mutate: async (ns, ops) => {
+        for (const op of ops || []) state.config[op.path[0]] = op.value
+        return { ok: true, value: {} }
+      },
     },
     credentials: { set: async () => ({ ok: true }) },
   },
@@ -157,7 +160,18 @@ if (modelChip) {
   check('model popover opens', Boolean(menu))
   check('model popover lists the local API group', Boolean(menu) && (menu.textContent || '').includes('本地 API'))
   check('model popover lists the local model route', Boolean(menu) && (menu.textContent || '').includes('qwen3.5-4b'))
-  await click(modelChip)
+  // Switch to the local route: the composer must offer the thinking toggle there
+  // too, defaulting to off (reasoning_effort: none).
+  const localItem = [...container.querySelectorAll('.rc-menu .rc-item')].find((node) => (node.textContent || '').includes('qwen3.5-4b'))
+  check('local model item exists', Boolean(localItem))
+  if (localItem) {
+    await click(localItem)
+    await flush()
+    await flush()
+    const thinkChip = [...container.querySelectorAll('.rc-chip')].find((node) => (node.textContent || '').includes('思考'))
+    check('thinking toggle appears for the local route', Boolean(thinkChip))
+    check('local route defaults to thinking off', Boolean(thinkChip) && (thinkChip.textContent || '').includes('关闭'))
+  }
 }
 
 // history view
@@ -177,6 +191,7 @@ check('settings shows datasets chips', container.querySelectorAll('.rc-sb, .rc-d
 check('settings shows the connection summary', Boolean(container.querySelector('.rc-conn')))
 check('settings has the pinned action bar', Boolean(container.querySelector('.rc-settings-bar')))
 check('settings shows the local API section', (container.textContent || '').includes('本地 API（OpenAI 兼容）'))
+check('settings offers the local thinking toggle', (container.textContent || '').includes('reasoning_effort'))
 check('settings lists the local model chip', [...container.querySelectorAll('.rc-dsb')].some((node) => (node.textContent || '').includes('qwen3.5-4b')))
 
 // back to chat, then send one turn (history should refresh while mounted)

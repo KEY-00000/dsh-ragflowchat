@@ -14,7 +14,10 @@
   - 本地 · OpenAI 兼容 API：直接请求 `GET /models` 与 `POST /chat/completions`，适用于 llama.cpp 的
     `llama-server`、LM Studio、vLLM、Jan 等；同样不经过 DSH 模型层，支持流式输出、`reasoning_content` 与用量统计。
   - 云端 · DSH 模型层：走 `ctx.llm.stream()`，复用 profile 里已配置的提供方与凭据，不需要二次填 Key。
-- **thinking 开关**：对声明 `thinking` 能力的模型（如 qwen3.5）显式发送 `think: true/false`，默认关闭，
+- **思考开关**：输入框上方有「思考：开/关」按钮。
+  - Ollama 通道：对声明 `thinking` 能力的模型发送 `think: true/false`。
+  - 本地 API 通道：关闭时发送 `reasoning_effort: "none"`（LM Studio 与 llama.cpp 都认，实测能把思考压到 0），
+    开启时不传该字段。
   每条回答会标注本次真实发送的 `think` 值。
 - **类 DSH 对话框**：知识库 / 模型 / 思考选择贴在输入框上方；右下角圆形按钮发送、生成中变停止；
   回答按 Markdown 渲染，字号行高跟随 DSH 字体设置。
@@ -73,6 +76,7 @@ pnpm install --prod        # 只装运行期依赖
 | 本地 API | API 地址 | OpenAI 兼容端点，写到 `/v1`：`http://127.0.0.1:1234/v1`（LM Studio）、`http://127.0.0.1:8080/v1`（llama-server）；留空即关闭该通道 |
 | | API Key 凭据名 | 可选；本地服务通常不校验 Key，需要时填 DSH 凭据名 |
 | | 可用模型 | 读 `GET /models`，点一下即可设为当前模型 |
+| | 默认开启思考 | 关闭时请求带 `reasoning_effort: "none"`；开启时用服务默认 |
 | 模型 | 当前模型 | `自动` / `ollama:<模型>` / `api:<模型>` / `cloud:<provider>/<model>` |
 | | `temperature` | 越低越稳定；知识库问答建议 0.2–0.4 |
 | 提示词 | 系统提示词 | 可编辑，可一键恢复默认 |

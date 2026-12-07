@@ -104,7 +104,7 @@ const DICT = {
     'settings.ollama.desc': '插件直接访问 Ollama，不经过 DSH 模型层。',
     'settings.ollama.url': 'Ollama 地址',
     'settings.ollama.models': '已安装模型',
-    'settings.ollama.think': '默认关闭思考（think: false）',
+    'settings.ollama.think': '默认开启思考（think: true）',
     'settings.ollama.think.desc': '对支持 thinking 的模型（如 qwen3.5）发送 think 参数控制思考模式。',
     'settings.local': '本地 API（OpenAI 兼容）',
     'settings.local.desc': 'llama.cpp 的 llama-server、LM Studio、vLLM、Jan 等任何 OpenAI 兼容服务；插件直连，不经过 DSH 模型层。',
@@ -112,6 +112,8 @@ const DICT = {
     'settings.local.url.hint': '例如 LM Studio：http://127.0.0.1:1234/v1；llama-server：http://127.0.0.1:8080/v1',
     'settings.local.keyRef': 'API Key 凭据名（可留空）',
     'settings.local.keyRef.desc': '本地服务通常不校验 Key；需要时填 DSH 凭据名，不要在这里存明文。',
+    'settings.local.think': '默认开启思考',
+    'settings.local.think.desc': '关闭时请求带 reasoning_effort: "none"，LM Studio 与 llama.cpp 都支持；开启时用服务默认（思考最强）。不思考的模型会忽略该字段。',
     'settings.local.models': '可用模型',
     'settings.local.empty': '未连接，或该地址没有模型',
     'settings.model': '模型与采样',
@@ -218,7 +220,7 @@ const DICT = {
     'settings.ollama.desc': 'The plugin calls Ollama directly, so DSH context never reaches the local model.',
     'settings.ollama.url': 'Ollama URL',
     'settings.ollama.models': 'Installed models',
-    'settings.ollama.think': 'Disable thinking by default (think: false)',
+    'settings.ollama.think': 'Thinking on by default (think: true)',
     'settings.ollama.think.desc': 'Sends the think flag to thinking-capable models such as qwen3.5.',
     'settings.local': 'Local API (OpenAI-compatible)',
     'settings.local.desc': 'Any OpenAI-compatible server: llama.cpp llama-server, LM Studio, vLLM, Jan. Called directly, never through the DSH model layer.',
@@ -226,6 +228,8 @@ const DICT = {
     'settings.local.url.hint': 'e.g. LM Studio: http://127.0.0.1:1234/v1 — llama-server: http://127.0.0.1:8080/v1',
     'settings.local.keyRef': 'API key credential ref (optional)',
     'settings.local.keyRef.desc': 'Local servers usually ignore the key; if one is needed, name a DSH credential instead of pasting it here.',
+    'settings.local.think': 'Thinking on by default',
+    'settings.local.think.desc': 'Off sends reasoning_effort: "none", honoured by both LM Studio and llama.cpp; on keeps the server default (maximum thinking). Models that cannot think ignore the field.',
     'settings.local.models': 'Available models',
     'settings.local.empty': 'Not reachable, or the endpoint lists no models',
     'settings.model': 'Model and sampling',
@@ -532,6 +536,7 @@ function formFromConfig(config) {
     ollamaThink: Boolean(config.ollamaThink),
     localBaseUrl: config.localBaseUrl || '',
     localApiKeyRef: config.localApiKeyRef || '',
+    localThink: Boolean(config.localThink),
     modelRoute: config.modelRoute || '',
     temperature: String(config.temperature),
     systemPrompt: config.systemPrompt || '',
@@ -552,6 +557,7 @@ function formToPatch(form) {
     ollamaThink: Boolean(form.ollamaThink),
     localBaseUrl: form.localBaseUrl.trim(),
     localApiKeyRef: form.localApiKeyRef.trim(),
+    localThink: Boolean(form.localThink),
     modelRoute: form.modelRoute || '',
     temperature: Number(form.temperature) || 0,
     systemPrompt: form.systemPrompt,
@@ -1051,10 +1057,17 @@ function ChatView({ t, state, updateConfig, initial, onConversation }) {
   }
 
   const selectedRoute = (state && state.config && state.config.modelRoute) || ''
+  const localRoute = selectedRoute.startsWith('api:')
   const targetOllama = selectedRoute.startsWith('ollama:') ? selectedRoute.slice(7) : ''
   const targetModel = targetOllama ? ((state && state.ollamaModels) || []).find((model) => model.name === targetOllama) : null
-  const thinkingCapable = Boolean(targetModel && targetModel.thinking)
-  const thinkOn = Boolean(state && state.config && state.config.ollamaThink)
+  // The local channel cannot advertise a thinking capability, so the toggle is
+  // always offered there: `reasoning_effort: none` is a no-op for models that do
+  // not think, and it is the only field both LM Studio and llama.cpp honour.
+  const thinkingCapable = localRoute || Boolean(targetModel && targetModel.thinking)
+  const thinkOn = localRoute
+    ? Boolean(state && state.config && state.config.localThink)
+    : Boolean(state && state.config && state.config.ollamaThink)
+  const toggleThink = () => updateConfig(localRoute ? { localThink: !thinkOn } : { ollamaThink: !thinkOn })
   const { names, selected } = knowledgeState(state)
   const kbLabel = selected.size
     ? `${t('chat.kb')}（${names.slice(0, 2).join('、')}${names.length > 2 ? ` +${names.length - 2}` : ''}）`
@@ -1070,7 +1083,7 @@ function ChatView({ t, state, updateConfig, initial, onConversation }) {
               <div className="rc-assistant">
                 <div className="rc-meta">
                   <span>{modelLabel(turn.model && turn.model.route, t)}</span>
-                  {turn.model && turn.model.kind === 'ollama' && turn.model.thinking
+                  {turn.model && (turn.model.kind === 'ollama' || turn.model.kind === 'local') && turn.model.thinking
                     ? <span className="rc-badge">{turn.model.think ? t('chat.think.on') : t('chat.think.off')}</span>
                     : null}
                   {turn.pending ? <span>{turn.answer ? t('chat.generating') : t('chat.thinking')}</span> : null}
@@ -1159,7 +1172,7 @@ function ChatView({ t, state, updateConfig, initial, onConversation }) {
             ? (
               <button
                 type="button" className="rc-chip" title={t('settings.ollama.think.desc')}
-                onClick={() => updateConfig({ ollamaThink: !thinkOn })}
+                onClick={toggleThink}
               >
                 {thinkOn ? t('chat.think.on') : t('chat.think.off')}
               </button>
@@ -1634,6 +1647,16 @@ function SettingsView({ t, state, reload, remote }) {
                 : <span className="rc-note">{t('settings.local.empty')}</span>}
             </div>
             {state && state.localError ? <div className="rc-note">{state.localError}</div> : null}
+          </div>
+          <div className="rc-field">
+            <label className="rc-switch">
+              <input
+                type="checkbox" checked={form.localThink}
+                onChange={(event) => set('localThink', event.target.checked)}
+              />
+              {t('settings.local.think')}
+            </label>
+            <div className="rc-note">{t('settings.local.think.desc')}</div>
           </div>
         </div>
 
