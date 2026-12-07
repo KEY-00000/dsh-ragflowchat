@@ -68,13 +68,14 @@ const DICT = {
     'chat.kb.clear': '清空',
     'chat.kb.search': '搜索知识库',
     'chat.ollama': '本地 · Ollama',
+    'chat.local': '本地 API',
     'chat.cloud': '云端 · DSH 模型层',
     'chat.no.model': '没有可用模型',
     'chat.md.failed': 'Markdown 渲染失败，已按纯文本显示。',
     'chat.interrupted': '已中断',
     'warn.noKey': '尚未配置 RAGFlow API Key，请在设置页填写。',
     'warn.noDataset': '尚未选择知识库，问答无法检索。',
-    'warn.noModel': '没有可用模型：请确认 Ollama 已启动或 DSH 已配置云端模型。',
+    'warn.noModel': '没有可用模型：请确认 Ollama 已启动、本地 API 地址可访问，或 DSH 已配置云端模型。',
     'history.title': '问答历史',
     'history.empty': '还没有历史对话。',
     'history.count': '条对话',
@@ -105,8 +106,16 @@ const DICT = {
     'settings.ollama.models': '已安装模型',
     'settings.ollama.think': '默认关闭思考（think: false）',
     'settings.ollama.think.desc': '对支持 thinking 的模型（如 qwen3.5）发送 think 参数控制思考模式。',
+    'settings.local': '本地 API（OpenAI 兼容）',
+    'settings.local.desc': 'llama.cpp 的 llama-server、LM Studio、vLLM、Jan 等任何 OpenAI 兼容服务；插件直连，不经过 DSH 模型层。',
+    'settings.local.url': 'API 地址（写到 /v1）',
+    'settings.local.url.hint': '例如 LM Studio：http://127.0.0.1:1234/v1；llama-server：http://127.0.0.1:8080/v1',
+    'settings.local.keyRef': 'API Key 凭据名（可留空）',
+    'settings.local.keyRef.desc': '本地服务通常不校验 Key；需要时填 DSH 凭据名，不要在这里存明文。',
+    'settings.local.models': '可用模型',
+    'settings.local.empty': '未连接，或该地址没有模型',
     'settings.model': '模型与采样',
-    'settings.model.desc': '本地模型走 Ollama；云端模型走 DSH 模型层。输出长度沿用模型/Ollama 自身设置，插件不再限制。',
+    'settings.model.desc': '本地模型走 Ollama 或本地 API；云端模型走 DSH 模型层。输出长度沿用模型自身设置，插件不再限制。',
     'settings.model.route': '当前模型',
     'settings.temperature': 'temperature',
     'settings.temperature.desc': '越低越稳定；知识库问答建议 0.2–0.4。',
@@ -173,13 +182,14 @@ const DICT = {
     'chat.kb.clear': 'Clear',
     'chat.kb.search': 'Search datasets',
     'chat.ollama': 'Local · Ollama',
+    'chat.local': 'Local API',
     'chat.cloud': 'Cloud · DSH model layer',
     'chat.no.model': 'No model available',
     'chat.md.failed': 'Markdown rendering failed; showing plain text.',
     'chat.interrupted': 'interrupted',
     'warn.noKey': 'RAGFlow API key is not configured yet. Fill it in Settings.',
     'warn.noDataset': 'No dataset selected, so nothing can be retrieved.',
-    'warn.noModel': 'No model available: start Ollama or configure a cloud model in DSH.',
+    'warn.noModel': 'No model available: start Ollama, point the local API at a reachable server, or configure a cloud model in DSH.',
     'history.title': 'Chat history',
     'history.empty': 'No conversations yet.',
     'history.count': 'conversations',
@@ -210,8 +220,16 @@ const DICT = {
     'settings.ollama.models': 'Installed models',
     'settings.ollama.think': 'Disable thinking by default (think: false)',
     'settings.ollama.think.desc': 'Sends the think flag to thinking-capable models such as qwen3.5.',
+    'settings.local': 'Local API (OpenAI-compatible)',
+    'settings.local.desc': 'Any OpenAI-compatible server: llama.cpp llama-server, LM Studio, vLLM, Jan. Called directly, never through the DSH model layer.',
+    'settings.local.url': 'API base URL (up to /v1)',
+    'settings.local.url.hint': 'e.g. LM Studio: http://127.0.0.1:1234/v1 — llama-server: http://127.0.0.1:8080/v1',
+    'settings.local.keyRef': 'API key credential ref (optional)',
+    'settings.local.keyRef.desc': 'Local servers usually ignore the key; if one is needed, name a DSH credential instead of pasting it here.',
+    'settings.local.models': 'Available models',
+    'settings.local.empty': 'Not reachable, or the endpoint lists no models',
     'settings.model': 'Model and sampling',
-    'settings.model.desc': 'Local models go through Ollama; cloud models go through the DSH model layer. Output length keeps the model/Ollama setting.',
+    'settings.model.desc': 'Local models go through Ollama or the local API; cloud models go through the DSH model layer. Output length keeps the model setting.',
     'settings.model.route': 'Current model',
     'settings.temperature': 'temperature',
     'settings.temperature.desc': 'Lower is steadier; 0.2–0.4 suits knowledge-base answers.',
@@ -512,6 +530,8 @@ function formFromConfig(config) {
     keywordsSimilarityWeight: String(config.keywordsSimilarityWeight),
     ollamaBaseUrl: config.ollamaBaseUrl || '',
     ollamaThink: Boolean(config.ollamaThink),
+    localBaseUrl: config.localBaseUrl || '',
+    localApiKeyRef: config.localApiKeyRef || '',
     modelRoute: config.modelRoute || '',
     temperature: String(config.temperature),
     systemPrompt: config.systemPrompt || '',
@@ -530,6 +550,8 @@ function formToPatch(form) {
     keywordsSimilarityWeight: Number(form.keywordsSimilarityWeight) || 0,
     ollamaBaseUrl: form.ollamaBaseUrl.trim(),
     ollamaThink: Boolean(form.ollamaThink),
+    localBaseUrl: form.localBaseUrl.trim(),
+    localApiKeyRef: form.localApiKeyRef.trim(),
     modelRoute: form.modelRoute || '',
     temperature: Number(form.temperature) || 0,
     systemPrompt: form.systemPrompt,
@@ -714,8 +736,18 @@ function KnowledgePicker({ t, state, onToggle }) {
   )
 }
 
+function endpointHost(url) {
+  try {
+    return new URL(url).host
+  } catch {
+    return String(url || '')
+  }
+}
+
 function ModelPicker({ t, state, value, onPick }) {
   const ollamaModels = (state && state.ollamaModels) || []
+  const localModels = (state && state.localModels) || []
+  const localUrl = (state && state.config && state.config.localBaseUrl) || ''
   const providers = (state && state.cloudProviders) || []
   const rows = []
   if (ollamaModels.length) {
@@ -729,6 +761,21 @@ function ModelPicker({ t, state, value, onPick }) {
         >
           <span className="rc-flex">{model.name}</span>
           <span className="rc-sub">{model.thinking ? `think · ${model.parameterSize || ''}` : (model.parameterSize || '')}</span>
+        </button>,
+      )
+    }
+  }
+  if (localModels.length) {
+    rows.push(<div key="g-local" className="rc-group">{`${t('chat.local')} · ${endpointHost(localUrl)}`}</div>)
+    for (const model of localModels) {
+      const route = `api:${model.id}`
+      rows.push(
+        <button
+          key={route} type="button" className="rc-item" data-on={value === route ? 'true' : 'false'}
+          onClick={() => onPick(route)}
+        >
+          <span className="rc-flex">{model.name}</span>
+          <span className="rc-sub">{model.ownedBy || 'openai-compatible'}</span>
         </button>,
       )
     }
@@ -754,7 +801,7 @@ function ModelPicker({ t, state, value, onPick }) {
     <div>
       <button type="button" className="rc-item" data-on={!value ? 'true' : 'false'} onClick={() => onPick('')}>
         <span className="rc-flex">{t('common.auto')}</span>
-        <span className="rc-sub">ollama → cloud</span>
+        <span className="rc-sub">ollama → local → cloud</span>
       </button>
       {rows}
     </div>
@@ -767,6 +814,7 @@ function Warnings({ t, state }) {
   if (!state.keyConfigured) messages.push(t('warn.noKey'))
   if (!(state.config.datasetIds || []).length) messages.push(t('warn.noDataset'))
   const hasModel = ((state.ollamaModels || []).length > 0)
+    || ((state.localModels || []).length > 0)
     || (state.cloudProviders || []).some((provider) => (provider.models || []).length > 0)
   if (!hasModel) messages.push(t('warn.noModel'))
   if (!messages.length) return null
@@ -1317,7 +1365,7 @@ function HistoryView({ t, onOpen, version, onDeleted, onCleared }) {
 
 // ------------------------------------------------------------------ settings
 
-function SettingsView({ t, state, reload, remote, standalone }) {
+function SettingsView({ t, state, reload, remote }) {
   const [form, setForm] = React.useState(() => formFromConfig(state && state.config))
   const [base, setBase] = React.useState(() => formFromConfig(state && state.config))
   const [keyValue, setKeyValue] = React.useState('')
@@ -1410,10 +1458,14 @@ function SettingsView({ t, state, reload, remote, standalone }) {
   const selected = new Set(form.datasetIds || [])
   const rerankModels = (state && state.rerankModels) || []
   const ollamaModels = (state && state.ollamaModels) || []
+  const localModels = (state && state.localModels) || []
   const cloudProviders = (state && state.cloudProviders) || []
   const groups = [
     ...(ollamaModels.length
       ? [{ label: t('chat.ollama'), models: ollamaModels.map((model) => ({ id: `ollama:${model.name}`, name: model.name })) }]
+      : []),
+    ...(localModels.length
+      ? [{ label: t('chat.local'), models: localModels.map((model) => ({ id: `api:${model.id}`, name: model.name })) }]
       : []),
     ...cloudProviders
       .filter((provider) => (provider.models || []).length)
@@ -1428,15 +1480,16 @@ function SettingsView({ t, state, reload, remote, standalone }) {
   const connParts = []
   if (state && state.keyConfigured) connParts.push(`RAGFlow ${datasets.length} 个知识库${ms(timings.datasets)}`)
   if (ollamaModels.length) connParts.push(`Ollama ${ollamaModels.length} 个模型${ms(timings.ollama)}`)
+  if (localModels.length) connParts.push(`本地 API ${localModels.length} 个模型${ms(timings.local)}`)
   if (cloudProviders.length) connParts.push(`云端 ${cloudProviders.length} 个提供方${ms(timings.cloud)}`)
   if (state && state.cached) connParts.push(t('settings.conn.cached'))
-  const connErrors = [state && state.datasetsError, state && state.rerankError, state && state.ollamaError, state && state.cloudError].filter(Boolean)
+  const connErrors = [state && state.datasetsError, state && state.rerankError, state && state.ollamaError, state && state.localError, state && state.cloudError].filter(Boolean)
 
   return (
     <div className="rc-settings">
       <div className="rc-settings-scroll">
         <div className="rc-sec">
-          <h3>{standalone ? t('settings.title') : t('settings.ragflow')}</h3>
+          <h3>{t('settings.ragflow')}</h3>
           <p className="rc-desc">{t('settings.intro')}</p>
           <p className="rc-conn" data-ok={connErrors.length ? 'false' : 'true'}>
             {connErrors.length ? connErrors.join(' · ') : (connParts.length ? connParts.join(' · ') : t('settings.notConnected'))}
@@ -1542,6 +1595,45 @@ function SettingsView({ t, state, reload, remote, standalone }) {
               {t('settings.ollama.think')}
             </label>
             <div className="rc-note">{t('settings.ollama.think.desc')}</div>
+          </div>
+        </div>
+
+        <div className="rc-sec">
+          <h3>{t('settings.local')}</h3>
+          <p className="rc-desc">{t('settings.local.desc')}</p>
+          <div className="rc-field">
+            <div className="rc-label">{t('settings.local.url')}</div>
+            <input
+              className="rc-input" value={form.localBaseUrl} placeholder="http://127.0.0.1:1234/v1"
+              onChange={(event) => set('localBaseUrl', event.target.value)}
+            />
+            <div className="rc-note">{t('settings.local.url.hint')}</div>
+          </div>
+          <div className="rc-field">
+            <div className="rc-label">{t('settings.local.keyRef')}</div>
+            <input
+              className="rc-input" value={form.localApiKeyRef} placeholder="LOCAL_API_KEY"
+              onChange={(event) => set('localApiKeyRef', event.target.value)}
+            />
+            <div className="rc-note">{t('settings.local.keyRef.desc')}</div>
+          </div>
+          <div className="rc-field">
+            <div className="rc-label">{`${t('settings.local.models')}（${localModels.length}）`}</div>
+            <div className="rc-chipbox">
+              {localModels.length
+                ? localModels.map((model) => (
+                  <button
+                    key={model.id} type="button" className="rc-dsb"
+                    style={{ background: 'transparent', font: 'inherit' }}
+                    data-on={form.modelRoute === `api:${model.id}` ? 'true' : 'false'}
+                    onClick={() => set('modelRoute', `api:${model.id}`)}
+                  >
+                    {model.name}
+                  </button>
+                ))
+                : <span className="rc-note">{t('settings.local.empty')}</span>}
+            </div>
+            {state && state.localError ? <div className="rc-note">{state.localError}</div> : null}
           </div>
         </div>
 
@@ -1896,30 +1988,6 @@ function Panel({ t, remote }) {
   )
 }
 
-function SettingsHost(props) {
-  const t = pickT(props.t)
-  const [state, setState] = React.useState(null)
-  const [failure, setFailure] = React.useState(null)
-  const reload = React.useCallback(async (force) => {
-    try {
-      const value = await api(`/ragflowchat/state${force ? '?fresh=1' : ''}`)
-      setState(value)
-      setFailure(null)
-      return value
-    } catch (error) {
-      setFailure(errorText(error))
-      throw error
-    }
-  }, [])
-  React.useEffect(() => { void reload().catch(() => {}) }, [reload])
-  return (
-    <div className="rc-body">
-      {failure ? <div className="rc-error" style={{ padding: '12px 0' }}>{failure}</div> : null}
-      <SettingsView t={t} state={state} reload={reload} remote={props.remote} standalone />
-    </div>
-  )
-}
-
 // ------------------------------------------------------------------ transport
 
 async function streamChat({ body, signal, onEvent }) {
@@ -2029,22 +2097,9 @@ const plugin = {
       locale: LOCALE_NS,
     }, (props) => <PanelIcon size={props && props.size} />))
 
-    ctx.slots.inject('settings.section', () => ctx.slots.register({
-      name: 'settings.section',
-      id: PANEL_ID,
-      order: 70,
-      label: () => translate('panel.title'),
-      locale: LOCALE_NS,
-      inject: () => ({ remote: ctx.remote }),
-    }, (props) => <SettingsHost {...props} t={pickT(props.t)} />))
-
-    ctx.slots.inject('settings.section.icon', () => ctx.slots.register({
-      name: 'settings.section.icon',
-      id: PANEL_ID,
-      order: 70,
-      label: () => translate('panel.title'),
-      locale: LOCALE_NS,
-    }, (props) => <PanelIcon size={props && props.size} />))
+    // No `settings.section` registration on purpose: this plugin ships its own
+    // settings tab inside the sidebar panel, so a second copy in DSH Settings
+    // would only repeat it (and rendered clipped).
   },
 }
 

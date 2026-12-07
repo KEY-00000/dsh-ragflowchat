@@ -1,15 +1,18 @@
 # dsh-ragflowchat
 
 > DeepSeek Harness（DSH）的 RAGFlow 知识库问答插件：多知识库检索、完整 rerank 控制、直连 Ollama（可开关 thinking）、
-> 云端模型走 DSH 模型层、问答历史可管理与导出。提示词刻意保持精简，本地模型只收到「检索资料 + 问题」。
+> 直连任意 OpenAI 兼容本地服务（llama.cpp / LM Studio / vLLM / Jan）、云端模型走 DSH 模型层、
+> 问答历史可管理与导出。提示词刻意保持精简，本地模型只收到「检索资料 + 问题」。
 
 ## 功能
 
 - **知识库多选**：搜索、全选、清空，问答只在你选中的数据集里检索。
 - **RAGFlow rerank 完整支持**：从 `/api/v1/models` 选择 `rerank` 模型的 `model_id`，也可一键关闭重排；
   可调 `top_k`、相似度阈值、关键词权重（向量权重自动取 `1 − 关键词权重`）。
-- **两条模型通道**
+- **三条模型通道**
   - 本地 · Ollama：插件直接请求 `POST /api/chat`，不经过 DSH 模型层，**不会带上 DSH 的系统提示词与工具 schema**。
+  - 本地 · OpenAI 兼容 API：直接请求 `GET /models` 与 `POST /chat/completions`，适用于 llama.cpp 的
+    `llama-server`、LM Studio、vLLM、Jan 等；同样不经过 DSH 模型层，支持流式输出、`reasoning_content` 与用量统计。
   - 云端 · DSH 模型层：走 `ctx.llm.stream()`，复用 profile 里已配置的提供方与凭据，不需要二次填 Key。
 - **thinking 开关**：对声明 `thinking` 能力的模型（如 qwen3.5）显式发送 `think: true/false`，默认关闭，
   每条回答会标注本次真实发送的 `think` 值。
@@ -21,7 +24,8 @@
   同样能看到引用片段和提示词快照。
 - **切走不中断**：切到工作区会话时回答继续生成，切回来接着看；只有点停止或关闭页面才会中止
   （中止会保存已生成的部分并标记「已中断」）。
-- **纯手动配置**：所有配置在独立设置页填写，保存即生效（volatile，无重启）；DSH「设置」里也有同一页。
+- **纯手动配置**：所有配置都在侧边栏面板的「设置」页签里填写，保存即生效（volatile，无重启）；
+  不再往 DSH「设置」里塞第二份入口（那里曾显示不全，属于重复）。
 
 ## 安装（GitHub 地址或本地目录）
 
@@ -66,7 +70,10 @@ pnpm install --prod        # 只装运行期依赖
 | Ollama | Ollama 地址 | 默认 `http://127.0.0.1:11434` |
 | | 已安装模型 | 直接读 `/api/tags`，带 `think` 标记的即支持 thinking |
 | | 默认关闭思考 | 勾选后请求体带 `think: false` |
-| 模型 | 当前模型 | `自动` / `ollama:<模型>` / `cloud:<provider>/<model>` |
+| 本地 API | API 地址 | OpenAI 兼容端点，写到 `/v1`：`http://127.0.0.1:1234/v1`（LM Studio）、`http://127.0.0.1:8080/v1`（llama-server）；留空即关闭该通道 |
+| | API Key 凭据名 | 可选；本地服务通常不校验 Key，需要时填 DSH 凭据名 |
+| | 可用模型 | 读 `GET /models`，点一下即可设为当前模型 |
+| 模型 | 当前模型 | `自动` / `ollama:<模型>` / `api:<模型>` / `cloud:<provider>/<model>` |
 | | `temperature` | 越低越稳定；知识库问答建议 0.2–0.4 |
 | 提示词 | 系统提示词 | 可编辑，可一键恢复默认 |
 | | 用户消息模板 | 只读预览，说明实际发送的结构 |
@@ -102,7 +109,7 @@ pnpm install --prod        # 只装运行期依赖
 
 - 上下文只带最近 8 条消息（每条最多 1200 字）。
 - 资料量由 `top_k` 与 rerank 控制，插件只保留 1200 字/段、8000 字/块的安全上限。
-- 输出长度不设插件上限：请求不发送 `num_predict`，由 Ollama / 模型自身配置决定。
+- 输出长度不设插件上限：请求不发送 `num_predict` / `max_tokens`，由 Ollama、本地服务或模型自身配置决定。
 
 ## 数据与文件
 
@@ -123,10 +130,11 @@ dsh-ragflowchat/
 │   ├── routes.js          # HTTP / SSE 接口：state、chat、history、export
 │   ├── ragflow.js         # RAGFlow REST：datasets / models / retrieval
 │   ├── ollama.js          # 直连 Ollama：/api/tags、/api/chat（NDJSON 流）
+│   ├── openai.js          # 直连 OpenAI 兼容服务：/models、/chat/completions（SSE 流）
 │   ├── models.js          # 模型路由与云端流（ctx.llm.stream）
 │   ├── prompt.js          # 精简提示词组装
 │   └── history.js         # history.json 原子读写与导出
-├── src/client/index.jsx   # 浏览器端源码：主面板、侧栏图标、DSH 设置分页
+├── src/client/index.jsx   # 浏览器端源码：主面板、侧栏图标（设置页在面板内，不再注册到 DSH 设置）
 ├── client.js              # 构建产物（esbuild 打包，仓库内已提交）
 ├── scripts/
 │   ├── build.mjs          # 打包：src/client/index.jsx → client.js
@@ -138,13 +146,13 @@ dsh-ragflowchat/
 └── icon.svg
 ```
 
-宿主只做三件事：读配置、请求 RAGFlow / Ollama / 模型层、读写历史。浏览器端只做渲染与调用接口。
+宿主只做三件事：读配置、请求 RAGFlow / Ollama / 本地 API / 模型层、读写历史。浏览器端只做渲染与调用接口。
 
 ### HTTP 接口（同源）
 
 | 方法 | 路径 | 作用 |
 | --- | --- | --- |
-| GET | `/ragflowchat/state` | 配置 + 知识库 / rerank / Ollama / 云端模型目录（8 秒缓存，`?fresh=1` 强刷） |
+| GET | `/ragflowchat/state` | 配置 + 知识库 / rerank / Ollama / 本地 API / 云端模型目录（8 秒缓存，`?fresh=1` 强刷） |
 | POST | `/ragflowchat/chat` | SSE 问答：`status`、`meta`、`delta`、`reasoning`、`done`、`error` |
 | GET | `/ragflowchat/history` | 会话列表，或 `?id=` 取单个会话 |
 | POST | `/ragflowchat/history` | `rename` / `delete` / `clear` |
@@ -152,11 +160,12 @@ dsh-ragflowchat/
 
 ## 性能说明
 
-- `/state` 结果缓存 8 秒，知识库 60 秒、Ollama 模型 30 秒；并发读取共享同一请求。
+- `/state` 结果缓存 8 秒，知识库 60 秒、Ollama / 本地 API 模型 30 秒；并发读取共享同一请求。
 - 问答时先发起 RAGFlow 检索，再并行读模型目录，省掉一次串行等待。
 - SSE 响应 `setNoDelay`，token 不被攒包。
 - Ollama 请求带 `keep_alive: 30m`，模型不会被立刻卸载，首字更快。
-- 每条回答显示分段耗时与真实生成速度（tok/s 用 Ollama `eval_duration` 计算）。
+- 每条回答显示分段耗时与真实生成速度：Ollama 用 `eval_duration`，本地 API 用 `stream_options.include_usage`
+  返回的 `completion_tokens`（llama.cpp 的 `timings` 也兼容）。
 
 ## 本地开发
 

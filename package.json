@@ -1,7 +1,7 @@
 {
   "name": "dsh-ragflowchat",
-  "version": "1.0.0",
-  "description": "DeepSeek Harness 插件的 RAGFlow 知识库问答面板：多库检索、rerank、直连 Ollama（thinking 开关）、云端走 DSH 模型层、历史管理与导出。",
+  "version": "1.1.0",
+  "description": "DeepSeek Harness 插件的 RAGFlow 知识库问答面板：多库检索、rerank、直连 Ollama（thinking 开关）、直连 OpenAI 兼容本地服务（llama.cpp / LM Studio / vLLM / Jan）、云端走 DSH 模型层、历史管理与导出。",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/KEY-00000/dsh-ragflowchat.git"
@@ -39,7 +39,11 @@
     "knowledge-base",
     "ollama",
     "chat",
-    "markdown"
+    "markdown",
+    "llama.cpp",
+    "lmstudio",
+    "openai-compatible",
+    "local-llm"
   ],
   "license": "MIT",
   "engines": {

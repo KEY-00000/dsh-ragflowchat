@@ -42,11 +42,13 @@ const state = {
   config: {
     ragflowBaseUrl: 'http://127.0.0.1:9380', ragflowApiKeyRef: 'RAGFLOWCHAT_API_KEY',
     datasetIds: ['ds-a'], rerankId: 'r1', topK: 6, similarityThreshold: 0.2, keywordsSimilarityWeight: 0.7,
-    ollamaBaseUrl: 'http://127.0.0.1:11434', ollamaThink: false, modelRoute: 'ollama:qwen3.5:4b',
+    ollamaBaseUrl: 'http://127.0.0.1:11434', ollamaThink: false,
+    localBaseUrl: 'http://127.0.0.1:1234/v1', localApiKeyRef: '',
+    modelRoute: 'ollama:qwen3.5:4b',
     temperature: 0.2, systemPrompt: 'sys', historyLimit: 100,
   },
   cached: true,
-  timings: { datasets: 18, rerank: 9, ollama: 14, cloud: 0 },
+  timings: { datasets: 18, rerank: 9, ollama: 14, local: 11, cloud: 0 },
   prompts: { system: 'sys', default: 'sys', userTemplate: '【资料】…' },
   keyConfigured: true,
   datasets: [{ id: 'ds-a', name: 'CPC_毛泽东文集', documentCount: 3 }],
@@ -55,6 +57,8 @@ const state = {
   rerankError: null,
   ollamaModels: [{ name: 'qwen3.5:4b', thinking: true, parameterSize: '4.2B' }],
   ollamaError: null,
+  localModels: [{ id: 'qwen3.5-4b', name: 'qwen3.5-4b', ownedBy: 'organization_owner' }],
+  localError: null,
   cloudProviders: [{ id: 'deepseek-official', name: 'DeepSeek', models: [{ id: 'deepseek-flash', name: 'DeepSeek Flash' }] }],
   cloudError: null,
   historyFile: 'C:/x/history.json',
@@ -144,6 +148,18 @@ if (kbChip) {
   await click(kbChip)
 }
 
+// model popover: Ollama, local API and cloud groups all appear
+const modelChip = [...container.querySelectorAll('.rc-chip')].find((node) => (node.textContent || '').includes('Ollama'))
+check('model chip renders', Boolean(modelChip))
+if (modelChip) {
+  await click(modelChip)
+  const menu = container.querySelector('.rc-menu')
+  check('model popover opens', Boolean(menu))
+  check('model popover lists the local API group', Boolean(menu) && (menu.textContent || '').includes('本地 API'))
+  check('model popover lists the local model route', Boolean(menu) && (menu.textContent || '').includes('qwen3.5-4b'))
+  await click(modelChip)
+}
+
 // history view
 const tabs = () => [...container.querySelectorAll('.rc-tab')]
 const historyTab = tabs().find((node) => (node.textContent || '') === '历史')
@@ -160,6 +176,8 @@ check('settings form renders', container.querySelectorAll('.rc-settings input.rc
 check('settings shows datasets chips', container.querySelectorAll('.rc-sb, .rc-dsb').length >= 1)
 check('settings shows the connection summary', Boolean(container.querySelector('.rc-conn')))
 check('settings has the pinned action bar', Boolean(container.querySelector('.rc-settings-bar')))
+check('settings shows the local API section', (container.textContent || '').includes('本地 API（OpenAI 兼容）'))
+check('settings lists the local model chip', [...container.querySelectorAll('.rc-dsb')].some((node) => (node.textContent || '').includes('qwen3.5-4b')))
 
 // back to chat, then send one turn (history should refresh while mounted)
 await click(tabs().find((node) => (node.textContent || '') === '对话'))
@@ -200,16 +218,11 @@ if (clearAll) {
   check('clear-all posts the clear action', posted.some((entry) => entry.action === 'clear'))
 }
 
-// settings section (rendered inside DSH Settings, not the panel)
-check('settings section registers', Boolean(registered['settings.section']))
+// DSH Settings must not carry a second copy of this plugin's settings page:
+// the sidebar panel owns it, and the clipped copy was reported by users.
+check('settings section is not registered', !registered['settings.section'])
+check('settings section icon is not registered', !registered['settings.section.icon'])
 await act(async () => { rootNode.unmount() })
-container.innerHTML = ''
-const sectionRoot = createRoot(container)
-await act(async () => {
-  sectionRoot.render(React.createElement(registered['settings.section'], { t: (key) => key, remote: { settings: { describe: async () => ({ ok: true, value: { namespaces: [] } }) } } }))
-})
-await flush()
-check('settings section renders a form', container.querySelectorAll('.rc-settings input.rc-input').length >= 4)
 
 console.error = originalError
 for (const error of errors.slice(0, 5)) console.log('RUNTIME ERROR:', error.slice(0, 300))

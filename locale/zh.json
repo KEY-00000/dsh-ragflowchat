@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "RAGFlow 知识库问答",
-    "description": "基于 RAGFlow 知识库的问答面板：知识库多选、rerank 模型完整设置、直连 Ollama 并可开关 thinking、云端模型走 DSH 模型层，历史可管理与导出。",
+    "description": "基于 RAGFlow 知识库的问答面板：知识库多选、rerank 模型完整设置、直连 Ollama 并可开关 thinking、直连 OpenAI 兼容本地服务（llama.cpp / LM Studio 等）、云端模型走 DSH 模型层，历史可管理与导出。",
     "detail": "docs/DETAIL.md"
   }
 }
