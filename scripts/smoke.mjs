@@ -42,21 +42,18 @@ const state = {
   config: {
     ragflowBaseUrl: 'http://127.0.0.1:9380', ragflowApiKeyRef: 'RAGFLOWCHAT_API_KEY',
     datasetIds: ['ds-a'], rerankId: 'r1', topK: 6, similarityThreshold: 0.2, keywordsSimilarityWeight: 0.7,
-    ollamaBaseUrl: 'http://127.0.0.1:11434', ollamaThink: false,
     localBaseUrl: 'http://127.0.0.1:1234/v1', localApiKeyRef: '', localThink: false,
-    modelRoute: 'ollama:qwen3.5:4b',
+    modelRoute: 'api:qwen3.5-4b',
     temperature: 0.2, systemPrompt: 'sys', historyLimit: 100,
   },
   cached: true,
-  timings: { datasets: 18, rerank: 9, ollama: 14, local: 11, cloud: 0 },
+  timings: { datasets: 18, rerank: 9, local: 11, cloud: 0 },
   prompts: { system: 'sys', default: 'sys', userTemplate: '【资料】…' },
   keyConfigured: true,
   datasets: [{ id: 'ds-a', name: 'CPC_毛泽东文集', documentCount: 3 }],
   datasetsError: null,
   rerankModels: [{ id: 'r1', name: 'bge-reranker', provider: 'x' }],
   rerankError: null,
-  ollamaModels: [{ name: 'qwen3.5:4b', thinking: true, parameterSize: '4.2B' }],
-  ollamaError: null,
   localModels: [{ id: 'qwen3.5-4b', name: 'qwen3.5-4b', ownedBy: 'organization_owner' }],
   localError: null,
   cloudProviders: [{ id: 'deepseek-official', name: 'DeepSeek', models: [{ id: 'deepseek-flash', name: 'DeepSeek Flash' }] }],
@@ -152,13 +149,13 @@ if (kbChip) {
 }
 
 // model popover: Ollama, local API and cloud groups all appear
-const modelChip = [...container.querySelectorAll('.rc-chip')].find((node) => (node.textContent || '').includes('Ollama'))
+const modelChip = [...container.querySelectorAll('.rc-chip')].find((node) => (node.textContent || '').includes('本地模型'))
 check('model chip renders', Boolean(modelChip))
 if (modelChip) {
   await click(modelChip)
   const menu = container.querySelector('.rc-menu')
   check('model popover opens', Boolean(menu))
-  check('model popover lists the local API group', Boolean(menu) && (menu.textContent || '').includes('本地 API'))
+  check('model popover lists the local group', Boolean(menu) && (menu.textContent || '').includes('本地模型'))
   check('model popover lists the local model route', Boolean(menu) && (menu.textContent || '').includes('qwen3.5-4b'))
   // Switch to the local route: the composer must offer the thinking toggle there
   // too, defaulting to off (reasoning_effort: none).

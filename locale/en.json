@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "RAGFlow chat",
-    "description": "RAGFlow knowledge-base chat panel: multi-dataset retrieval, full rerank control, direct Ollama (thinking toggle), direct OpenAI-compatible local servers (llama.cpp / LM Studio), cloud models through the DSH model layer, history management and export.",
+    "description": "RAGFlow knowledge-base chat panel: multi-dataset retrieval, full rerank control, direct local OpenAI-compatible servers (Ollama / LM Studio / llama.cpp, thinking toggle), cloud models through the DSH model layer, history management and export.",
     "detail": "docs/DETAIL.md"
   }
 }

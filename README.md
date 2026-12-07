@@ -1,23 +1,21 @@
 # dsh-ragflowchat
 
-> DeepSeek Harness（DSH）的 RAGFlow 知识库问答插件：多知识库检索、完整 rerank 控制、直连 Ollama（可开关 thinking）、
-> 直连任意 OpenAI 兼容本地服务（llama.cpp / LM Studio / vLLM / Jan）、云端模型走 DSH 模型层、
-> 问答历史可管理与导出。提示词刻意保持精简，本地模型只收到「检索资料 + 问题」。
+> DeepSeek Harness（DSH）的 RAGFlow 知识库问答插件：多知识库检索、完整 rerank 控制、
+> 直连本地 OpenAI 兼容服务（Ollama / LM Studio / llama.cpp / vLLM / Jan，可开关思考）、
+> 云端模型走 DSH 模型层、问答历史可管理与导出。提示词刻意保持精简，本地模型只收到「检索资料 + 问题」。
 
 ## 功能
 
 - **知识库多选**：搜索、全选、清空，问答只在你选中的数据集里检索。
 - **RAGFlow rerank 完整支持**：从 `/api/v1/models` 选择 `rerank` 模型的 `model_id`，也可一键关闭重排；
   可调 `top_k`、相似度阈值、关键词权重（向量权重自动取 `1 − 关键词权重`）。
-- **三条模型通道**
-  - 本地 · Ollama：插件直接请求 `POST /api/chat`，不经过 DSH 模型层，**不会带上 DSH 的系统提示词与工具 schema**。
-  - 本地 · OpenAI 兼容 API：直接请求 `GET /models` 与 `POST /chat/completions`，适用于 llama.cpp 的
-    `llama-server`、LM Studio、vLLM、Jan 等；同样不经过 DSH 模型层，支持流式输出、`reasoning_content` 与用量统计。
+- **两条模型通道**
+  - 本地：任何 OpenAI 兼容服务共用一个通道 —— 直接请求 `GET /models` 与 `POST /chat/completions`。
+    Ollama（`/v1`）、LM Studio、llama.cpp 的 `llama-server`、vLLM、Jan 都走这一条代码路径，
+    不经过 DSH 模型层，**不会带上 DSH 的系统提示词与工具 schema**；支持流式输出、`reasoning_content` 与用量统计。
   - 云端 · DSH 模型层：走 `ctx.llm.stream()`，复用 profile 里已配置的提供方与凭据，不需要二次填 Key。
-- **思考开关**：输入框上方有「思考：开/关」按钮。
-  - Ollama 通道：对声明 `thinking` 能力的模型发送 `think: true/false`。
-  - 本地 API 通道：关闭时发送 `reasoning_effort: "none"`（LM Studio 与 llama.cpp 都认，实测能把思考压到 0），
-    开启时不传该字段。
+- **思考开关**：输入框上方有「思考：开/关」按钮。关闭时请求带 `reasoning_effort: "none"`，
+  LM Studio、llama.cpp 与 Ollama 的 `/v1` 都认（实测能把思考压到 0 token）；开启时不传该字段。
   每条回答会标注本次真实发送的 `think` 值。
 - **类 DSH 对话框**：知识库 / 模型 / 思考选择贴在输入框上方；右下角圆形按钮发送、生成中变停止；
   回答按 Markdown 渲染，字号行高跟随 DSH 字体设置。
@@ -70,14 +68,11 @@ pnpm install --prod        # 只装运行期依赖
 | | 知识库 | 多选，问答只在这些库里检索 |
 | | Rerank 模型 | 来自 `/api/v1/models` 的 `model_id`；可选「不使用重排」 |
 | | `top_k` / 相似度阈值 / 关键词权重 | 召回参数 |
-| Ollama | Ollama 地址 | 默认 `http://127.0.0.1:11434` |
-| | 已安装模型 | 直接读 `/api/tags`，带 `think` 标记的即支持 thinking |
-| | 默认关闭思考 | 勾选后请求体带 `think: false` |
-| 本地 API | API 地址 | OpenAI 兼容端点，写到 `/v1`：`http://127.0.0.1:1234/v1`（LM Studio）、`http://127.0.0.1:8080/v1`（llama-server）；留空即关闭该通道 |
+| 本地模型 | API 地址 | OpenAI 兼容端点，写到 `/v1`：Ollama `http://127.0.0.1:11434/v1`、LM Studio `http://127.0.0.1:1234/v1`、llama-server `http://127.0.0.1:8080/v1`；留空即关闭本地通道 |
 | | API Key 凭据名 | 可选；本地服务通常不校验 Key，需要时填 DSH 凭据名 |
 | | 可用模型 | 读 `GET /models`，点一下即可设为当前模型 |
 | | 默认开启思考 | 关闭时请求带 `reasoning_effort: "none"`；开启时用服务默认 |
-| 模型 | 当前模型 | `自动` / `ollama:<模型>` / `api:<模型>` / `cloud:<provider>/<model>` |
+| 模型 | 当前模型 | `自动` / `api:<模型>` / `cloud:<provider>/<model>`（旧版 `ollama:<模型>` 仍兼容） |
 | | `temperature` | 越低越稳定；知识库问答建议 0.2–0.4 |
 | 提示词 | 系统提示词 | 可编辑，可一键恢复默认 |
 | | 用户消息模板 | 只读预览，说明实际发送的结构 |
@@ -133,8 +128,7 @@ dsh-ragflowchat/
 │   ├── config.js          # 配置 schema（全部 volatile，可在设置页热改）
 │   ├── routes.js          # HTTP / SSE 接口：state、chat、history、export
 │   ├── ragflow.js         # RAGFlow REST：datasets / models / retrieval
-│   ├── ollama.js          # 直连 Ollama：/api/tags、/api/chat（NDJSON 流）
-│   ├── openai.js          # 直连 OpenAI 兼容服务：/models、/chat/completions（SSE 流）
+│   ├── openai.js          # 直连本地 OpenAI 兼容服务：/models、/chat/completions（SSE 流）
 │   ├── models.js          # 模型路由与云端流（ctx.llm.stream）
 │   ├── prompt.js          # 精简提示词组装
 │   └── history.js         # history.json 原子读写与导出
@@ -150,13 +144,13 @@ dsh-ragflowchat/
 └── icon.svg
 ```
 
-宿主只做三件事：读配置、请求 RAGFlow / Ollama / 本地 API / 模型层、读写历史。浏览器端只做渲染与调用接口。
+宿主只做三件事：读配置、请求 RAGFlow / 本地模型 / 模型层、读写历史。浏览器端只做渲染与调用接口。
 
 ### HTTP 接口（同源）
 
 | 方法 | 路径 | 作用 |
 | --- | --- | --- |
-| GET | `/ragflowchat/state` | 配置 + 知识库 / rerank / Ollama / 本地 API / 云端模型目录（8 秒缓存，`?fresh=1` 强刷） |
+| GET | `/ragflowchat/state` | 配置 + 知识库 / rerank / 本地模型 / 云端模型目录（8 秒缓存，`?fresh=1` 强刷） |
 | POST | `/ragflowchat/chat` | SSE 问答：`status`、`meta`、`delta`、`reasoning`、`done`、`error` |
 | GET | `/ragflowchat/history` | 会话列表，或 `?id=` 取单个会话 |
 | POST | `/ragflowchat/history` | `rename` / `delete` / `clear` |
@@ -164,12 +158,13 @@ dsh-ragflowchat/
 
 ## 性能说明
 
-- `/state` 结果缓存 8 秒，知识库 60 秒、Ollama / 本地 API 模型 30 秒；并发读取共享同一请求。
+- `/state` 结果缓存 8 秒，知识库 60 秒、本地模型 30 秒；并发读取共享同一请求。
 - 问答时先发起 RAGFlow 检索，再并行读模型目录，省掉一次串行等待。
 - SSE 响应 `setNoDelay`，token 不被攒包。
-- Ollama 请求带 `keep_alive: 30m`，模型不会被立刻卸载，首字更快。
-- 每条回答显示分段耗时与真实生成速度：Ollama 用 `eval_duration`，本地 API 用 `stream_options.include_usage`
-  返回的 `completion_tokens`（llama.cpp 的 `timings` 也兼容）。
+- 模型保活交给服务端自己：Ollama 默认 5 分钟，需要更久可设环境变量 `OLLAMA_KEEP_ALIVE=30m`；
+  LM Studio 有自己的 JIT TTL，llama-server 用 `--sleep-idle-seconds` 控制。
+- 每条回答显示分段耗时与真实生成速度：优先用 `stream_options.include_usage` 返回的 `completion_tokens`，
+  llama.cpp 的 `timings` 与 Ollama 的 usage 都兼容。
 
 ## 本地开发
 

@@ -67,8 +67,7 @@ const DICT = {
     'chat.kb.all': '全选',
     'chat.kb.clear': '清空',
     'chat.kb.search': '搜索知识库',
-    'chat.ollama': '本地 · Ollama',
-    'chat.local': '本地 API',
+    'chat.local': '本地模型',
     'chat.cloud': '云端 · DSH 模型层',
     'chat.no.model': '没有可用模型',
     'chat.md.failed': 'Markdown 渲染失败，已按纯文本显示。',
@@ -100,16 +99,10 @@ const DICT = {
     'settings.topK': '召回条数 top_k',
     'settings.threshold': '相似度阈值',
     'settings.keywordWeight': '关键词权重',
-    'settings.ollama': 'Ollama（本地）',
-    'settings.ollama.desc': '插件直接访问 Ollama，不经过 DSH 模型层。',
-    'settings.ollama.url': 'Ollama 地址',
-    'settings.ollama.models': '已安装模型',
-    'settings.ollama.think': '默认开启思考（think: true）',
-    'settings.ollama.think.desc': '对支持 thinking 的模型（如 qwen3.5）发送 think 参数控制思考模式。',
     'settings.local': '本地 API（OpenAI 兼容）',
-    'settings.local.desc': 'llama.cpp 的 llama-server、LM Studio、vLLM、Jan 等任何 OpenAI 兼容服务；插件直连，不经过 DSH 模型层。',
+    'settings.local.desc': 'Ollama、LM Studio、llama.cpp 的 llama-server、vLLM、Jan 都提供 OpenAI 兼容接口，填一个地址即可；插件直连，不经过 DSH 模型层。',
     'settings.local.url': 'API 地址（写到 /v1）',
-    'settings.local.url.hint': '例如 LM Studio：http://127.0.0.1:1234/v1；llama-server：http://127.0.0.1:8080/v1',
+    'settings.local.url.hint': 'LM Studio：http://127.0.0.1:1234/v1 · Ollama：http://127.0.0.1:11434/v1 · llama-server：http://127.0.0.1:8080/v1',
     'settings.local.keyRef': 'API Key 凭据名（可留空）',
     'settings.local.keyRef.desc': '本地服务通常不校验 Key；需要时填 DSH 凭据名，不要在这里存明文。',
     'settings.local.think': '默认开启思考',
@@ -117,7 +110,7 @@ const DICT = {
     'settings.local.models': '可用模型',
     'settings.local.empty': '未连接，或该地址没有模型',
     'settings.model': '模型与采样',
-    'settings.model.desc': '本地模型走 Ollama 或本地 API；云端模型走 DSH 模型层。输出长度沿用模型自身设置，插件不再限制。',
+    'settings.model.desc': '本地模型走上面配置的 OpenAI 兼容地址；云端模型走 DSH 模型层。输出长度沿用模型自身设置，插件不再限制。',
     'settings.model.route': '当前模型',
     'settings.temperature': 'temperature',
     'settings.temperature.desc': '越低越稳定；知识库问答建议 0.2–0.4。',
@@ -183,8 +176,7 @@ const DICT = {
     'chat.kb.all': 'Select all',
     'chat.kb.clear': 'Clear',
     'chat.kb.search': 'Search datasets',
-    'chat.ollama': 'Local · Ollama',
-    'chat.local': 'Local API',
+    'chat.local': 'Local model',
     'chat.cloud': 'Cloud · DSH model layer',
     'chat.no.model': 'No model available',
     'chat.md.failed': 'Markdown rendering failed; showing plain text.',
@@ -216,16 +208,10 @@ const DICT = {
     'settings.topK': 'Recall size top_k',
     'settings.threshold': 'Similarity threshold',
     'settings.keywordWeight': 'Keyword weight',
-    'settings.ollama': 'Ollama (local)',
-    'settings.ollama.desc': 'The plugin calls Ollama directly, so DSH context never reaches the local model.',
-    'settings.ollama.url': 'Ollama URL',
-    'settings.ollama.models': 'Installed models',
-    'settings.ollama.think': 'Thinking on by default (think: true)',
-    'settings.ollama.think.desc': 'Sends the think flag to thinking-capable models such as qwen3.5.',
     'settings.local': 'Local API (OpenAI-compatible)',
-    'settings.local.desc': 'Any OpenAI-compatible server: llama.cpp llama-server, LM Studio, vLLM, Jan. Called directly, never through the DSH model layer.',
+    'settings.local.desc': 'Ollama, LM Studio, llama.cpp llama-server, vLLM and Jan all speak OpenAI-compatible /v1; point this at one of them. Called directly, never through the DSH model layer.',
     'settings.local.url': 'API base URL (up to /v1)',
-    'settings.local.url.hint': 'e.g. LM Studio: http://127.0.0.1:1234/v1 — llama-server: http://127.0.0.1:8080/v1',
+    'settings.local.url.hint': 'LM Studio: http://127.0.0.1:1234/v1 · Ollama: http://127.0.0.1:11434/v1 · llama-server: http://127.0.0.1:8080/v1',
     'settings.local.keyRef': 'API key credential ref (optional)',
     'settings.local.keyRef.desc': 'Local servers usually ignore the key; if one is needed, name a DSH credential instead of pasting it here.',
     'settings.local.think': 'Thinking on by default',
@@ -233,7 +219,7 @@ const DICT = {
     'settings.local.models': 'Available models',
     'settings.local.empty': 'Not reachable, or the endpoint lists no models',
     'settings.model': 'Model and sampling',
-    'settings.model.desc': 'Local models go through Ollama or the local API; cloud models go through the DSH model layer. Output length keeps the model setting.',
+    'settings.model.desc': 'Local models go through the OpenAI-compatible endpoint above; cloud models go through the DSH model layer. Output length keeps the model setting.',
     'settings.model.route': 'Current model',
     'settings.temperature': 'temperature',
     'settings.temperature.desc': 'Lower is steadier; 0.2–0.4 suits knowledge-base answers.',
@@ -443,6 +429,7 @@ function pickT(value) {
 function modelLabel(route, t) {
   const value = String(route || '')
   if (!value) return t('common.auto')
+  if (value.startsWith('api:')) return `${t('chat.local')} · ${value.slice(4)}`
   if (value.startsWith('ollama:')) return `Ollama · ${value.slice(7)}`
   if (value.startsWith('cloud:')) {
     const rest = value.slice(6)
@@ -532,8 +519,6 @@ function formFromConfig(config) {
     topK: String(config.topK),
     similarityThreshold: String(config.similarityThreshold),
     keywordsSimilarityWeight: String(config.keywordsSimilarityWeight),
-    ollamaBaseUrl: config.ollamaBaseUrl || '',
-    ollamaThink: Boolean(config.ollamaThink),
     localBaseUrl: config.localBaseUrl || '',
     localApiKeyRef: config.localApiKeyRef || '',
     localThink: Boolean(config.localThink),
@@ -553,8 +538,6 @@ function formToPatch(form) {
     topK: Number(form.topK) || 6,
     similarityThreshold: Number(form.similarityThreshold) || 0,
     keywordsSimilarityWeight: Number(form.keywordsSimilarityWeight) || 0,
-    ollamaBaseUrl: form.ollamaBaseUrl.trim(),
-    ollamaThink: Boolean(form.ollamaThink),
     localBaseUrl: form.localBaseUrl.trim(),
     localApiKeyRef: form.localApiKeyRef.trim(),
     localThink: Boolean(form.localThink),
@@ -751,26 +734,10 @@ function endpointHost(url) {
 }
 
 function ModelPicker({ t, state, value, onPick }) {
-  const ollamaModels = (state && state.ollamaModels) || []
   const localModels = (state && state.localModels) || []
   const localUrl = (state && state.config && state.config.localBaseUrl) || ''
   const providers = (state && state.cloudProviders) || []
   const rows = []
-  if (ollamaModels.length) {
-    rows.push(<div key="g-ollama" className="rc-group">{t('chat.ollama')}</div>)
-    for (const model of ollamaModels) {
-      const route = `ollama:${model.name}`
-      rows.push(
-        <button
-          key={route} type="button" className="rc-item" data-on={value === route ? 'true' : 'false'}
-          onClick={() => onPick(route)}
-        >
-          <span className="rc-flex">{model.name}</span>
-          <span className="rc-sub">{model.thinking ? `think · ${model.parameterSize || ''}` : (model.parameterSize || '')}</span>
-        </button>,
-      )
-    }
-  }
   if (localModels.length) {
     rows.push(<div key="g-local" className="rc-group">{`${t('chat.local')} · ${endpointHost(localUrl)}`}</div>)
     for (const model of localModels) {
@@ -807,7 +774,7 @@ function ModelPicker({ t, state, value, onPick }) {
     <div>
       <button type="button" className="rc-item" data-on={!value ? 'true' : 'false'} onClick={() => onPick('')}>
         <span className="rc-flex">{t('common.auto')}</span>
-        <span className="rc-sub">ollama → local → cloud</span>
+        <span className="rc-sub">local → cloud</span>
       </button>
       {rows}
     </div>
@@ -819,8 +786,7 @@ function Warnings({ t, state }) {
   const messages = []
   if (!state.keyConfigured) messages.push(t('warn.noKey'))
   if (!(state.config.datasetIds || []).length) messages.push(t('warn.noDataset'))
-  const hasModel = ((state.ollamaModels || []).length > 0)
-    || ((state.localModels || []).length > 0)
+  const hasModel = (state.localModels || []).length > 0
     || (state.cloudProviders || []).some((provider) => (provider.models || []).length > 0)
   if (!hasModel) messages.push(t('warn.noModel'))
   if (!messages.length) return null
@@ -1057,17 +1023,12 @@ function ChatView({ t, state, updateConfig, initial, onConversation }) {
   }
 
   const selectedRoute = (state && state.config && state.config.modelRoute) || ''
-  const localRoute = selectedRoute.startsWith('api:')
-  const targetOllama = selectedRoute.startsWith('ollama:') ? selectedRoute.slice(7) : ''
-  const targetModel = targetOllama ? ((state && state.ollamaModels) || []).find((model) => model.name === targetOllama) : null
-  // The local channel cannot advertise a thinking capability, so the toggle is
-  // always offered there: `reasoning_effort: none` is a no-op for models that do
-  // not think, and it is the only field both LM Studio and llama.cpp honour.
-  const thinkingCapable = localRoute || Boolean(targetModel && targetModel.thinking)
-  const thinkOn = localRoute
-    ? Boolean(state && state.config && state.config.localThink)
-    : Boolean(state && state.config && state.config.ollamaThink)
-  const toggleThink = () => updateConfig(localRoute ? { localThink: !thinkOn } : { ollamaThink: !thinkOn })
+  // Local models (including the legacy `ollama:` route) always offer the toggle:
+  // reasoning_effort: none is a no-op for models that cannot think anyway.
+  const localRoute = selectedRoute.startsWith('api:') || selectedRoute.startsWith('ollama:')
+  const thinkingCapable = localRoute
+  const thinkOn = Boolean(state && state.config && state.config.localThink)
+  const toggleThink = () => updateConfig({ localThink: !thinkOn })
   const { names, selected } = knowledgeState(state)
   const kbLabel = selected.size
     ? `${t('chat.kb')}（${names.slice(0, 2).join('、')}${names.length > 2 ? ` +${names.length - 2}` : ''}）`
@@ -1171,7 +1132,7 @@ function ChatView({ t, state, updateConfig, initial, onConversation }) {
           {thinkingCapable
             ? (
               <button
-                type="button" className="rc-chip" title={t('settings.ollama.think.desc')}
+                type="button" className="rc-chip" title={t('settings.local.think.desc')}
                 onClick={toggleThink}
               >
                 {thinkOn ? t('chat.think.on') : t('chat.think.off')}
@@ -1470,13 +1431,9 @@ function SettingsView({ t, state, reload, remote }) {
   const datasets = (state && state.datasets) || []
   const selected = new Set(form.datasetIds || [])
   const rerankModels = (state && state.rerankModels) || []
-  const ollamaModels = (state && state.ollamaModels) || []
   const localModels = (state && state.localModels) || []
   const cloudProviders = (state && state.cloudProviders) || []
   const groups = [
-    ...(ollamaModels.length
-      ? [{ label: t('chat.ollama'), models: ollamaModels.map((model) => ({ id: `ollama:${model.name}`, name: model.name })) }]
-      : []),
     ...(localModels.length
       ? [{ label: t('chat.local'), models: localModels.map((model) => ({ id: `api:${model.id}`, name: model.name })) }]
       : []),
@@ -1492,11 +1449,10 @@ function SettingsView({ t, state, reload, remote }) {
   const timings = (state && state.timings) || {}
   const connParts = []
   if (state && state.keyConfigured) connParts.push(`RAGFlow ${datasets.length} 个知识库${ms(timings.datasets)}`)
-  if (ollamaModels.length) connParts.push(`Ollama ${ollamaModels.length} 个模型${ms(timings.ollama)}`)
-  if (localModels.length) connParts.push(`本地 API ${localModels.length} 个模型${ms(timings.local)}`)
+  if (localModels.length) connParts.push(`本地模型 ${localModels.length} 个${ms(timings.local)}`)
   if (cloudProviders.length) connParts.push(`云端 ${cloudProviders.length} 个提供方${ms(timings.cloud)}`)
   if (state && state.cached) connParts.push(t('settings.conn.cached'))
-  const connErrors = [state && state.datasetsError, state && state.rerankError, state && state.ollamaError, state && state.localError, state && state.cloudError].filter(Boolean)
+  const connErrors = [state && state.datasetsError, state && state.rerankError, state && state.localError, state && state.cloudError].filter(Boolean)
 
   return (
     <div className="rc-settings">
@@ -1576,38 +1532,6 @@ function SettingsView({ t, state, reload, remote }) {
               onChange={(event) => set('keywordsSimilarityWeight', event.target.value)}
             />
             <div className="rc-note">全文权重；向量权重 = 1 − 该值</div>
-          </div>
-        </div>
-
-        <div className="rc-sec">
-          <h3>{t('settings.ollama')}</h3>
-          <p className="rc-desc">{t('settings.ollama.desc')}</p>
-          <div className="rc-field">
-            <div className="rc-label">{t('settings.ollama.url')}</div>
-            <input className="rc-input" value={form.ollamaBaseUrl} onChange={(event) => set('ollamaBaseUrl', event.target.value)} />
-          </div>
-          <div className="rc-field">
-            <div className="rc-label">{`${t('settings.ollama.models')}（${ollamaModels.length}）`}</div>
-            <div className="rc-chipbox">
-              {ollamaModels.map((model) => (
-                <span
-                  key={model.name} className="rc-dsb"
-                  data-on={form.modelRoute === `ollama:${model.name}` ? 'true' : 'false'}
-                >
-                  {`${model.name}${model.thinking ? ' · think' : ''}`}
-                </span>
-              ))}
-            </div>
-          </div>
-          <div className="rc-field">
-            <label className="rc-switch">
-              <input
-                type="checkbox" checked={form.ollamaThink}
-                onChange={(event) => set('ollamaThink', event.target.checked)}
-              />
-              {t('settings.ollama.think')}
-            </label>
-            <div className="rc-note">{t('settings.ollama.think.desc')}</div>
           </div>
         </div>
 
